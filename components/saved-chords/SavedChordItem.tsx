@@ -220,7 +220,9 @@ export const SavedChordItem = ({
           {name}
         </h2>
         <p className="text-xs text-muted-foreground">
-          {new Date(savedChord.created_at).toLocaleDateString()}
+          {new Date(savedChord.created_at).toLocaleDateString(undefined, {
+            dateStyle: "medium",
+          })}
           {edited && (
             <>
               {" · "}

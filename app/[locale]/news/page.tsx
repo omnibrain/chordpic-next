@@ -6,6 +6,7 @@ import {
 import Image from "next/image";
 
 import chordSearch from "@/public/images/chord-search.png";
+import myChords from "@/public/images/my-chords.png";
 import playChord from "@/public/images/play-chord.png";
 import barreAndFingerSameFret from "@/public/images/barre-and-finger-same-fret.png";
 import exampleHorizontalChord from "@/public/images/example-horizontal-chord.png";
@@ -41,6 +42,7 @@ export default async function NewsPage({ params }: LocalizedPageProps) {
 
   // Batch attribute translations; the body uses async Server Components.
   const [
+    myChordsAlt,
     playChordAlt,
     chordSearchAlt,
     fretMarkersAlt,
@@ -51,6 +53,7 @@ export default async function NewsPage({ params }: LocalizedPageProps) {
     barreAlt,
     leftHandedAlt,
   ] = await Promise.all([
+    t("My chords page listing four saved chord diagrams"),
     t("Am chord diagram with the play button"),
     t("Search results for the chord Am7"),
     t("Chord diagram with fret markers"),
@@ -85,6 +88,41 @@ export default async function NewsPage({ params }: LocalizedPageProps) {
           </a>
           , we would love to hear your story and tell other people about it!
         </T>
+      </p>
+
+      <h2 id="my-chords">
+        <T>Save your chords to My chords 🔖</T>
+      </h2>
+      <p>
+        <em>
+          <T>November 30th, 2026</T>
+        </em>
+      </p>
+      <p>
+        <T>
+          No more rebuilding the same chord diagram twice: click &quot;Save to
+          my chords&quot; below the editor and your chord is stored in your
+          account, colors, text and style included. Find all your saved chords
+          under My chords, where you can search them by name, sort them, switch
+          between a list and a grid, and download them as SVG or PNG.
+        </T>
+      </p>
+      <div className="flex justify-center">
+        <Image src={myChords} alt={myChordsAlt} width={600} />
+      </div>
+      <p>
+        <T>
+          Open a saved chord in the editor to change it. When you save it again,
+          ChordPic asks whether to replace the saved chord or keep it and save a
+          new one, and My chords shows when each chord was last edited.
+        </T>
+      </p>
+      <p>
+        <T>Saving chords needs a free account, which holds up to 3 chords.</T>{" "}
+        <Link href="/pricing">
+          <T>ChordPic Pro</T>
+        </Link>{" "}
+        <T>saves as many as you like.</T>
       </p>
 
       <h2 id="play-chords">
