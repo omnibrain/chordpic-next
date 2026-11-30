@@ -29,7 +29,11 @@ import {
 } from "@/services/chord-rendering";
 import { GA } from "@/services/google-analytics";
 import { ImageService } from "@/services/image-service";
-import type { SavedChord, SavedChordsView } from "@/services/saved-chords";
+import {
+  type SavedChord,
+  type SavedChordsView,
+  setEditingSavedChord,
+} from "@/services/saved-chords";
 import { WithTooltip } from "@/components/ui/with-tooltip";
 import { SubscriptionType } from "@/types";
 import { useLocalizedRouter } from "@/utils/use-localized-router";
@@ -57,7 +61,13 @@ export const SavedChordItem = ({
   view,
 }: Props) => {
   const t = useT();
-  const { chart, name } = savedChord;
+  const { chart, name, updated_at } = savedChord;
+  const edited =
+    updated_at &&
+    new Date(updated_at).toLocaleString(undefined, {
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ width: number; height: number }>();
   const subscription = useSubscription();
@@ -99,6 +109,7 @@ export const SavedChordItem = ({
   const openInEditor = () => {
     GA()?.("event", "open_saved_chord");
     setChart(chart);
+    setEditingSavedChord({ id: savedChord.id, name });
     router.push("/");
   };
 
@@ -191,7 +202,9 @@ export const SavedChordItem = ({
   if (view === "grid") {
     return (
       <Card className="flex flex-col items-center px-1 pb-1 pt-3">
-        <WithTooltip label={name}>
+        <WithTooltip
+          label={edited ? `${name} · ${t("Edited")} ${edited}` : name}
+        >
           {preview("w-full max-w-28 px-1")}
         </WithTooltip>
         <div className="mt-auto pt-1">{actions}</div>
@@ -208,6 +221,12 @@ export const SavedChordItem = ({
         </h2>
         <p className="text-xs text-muted-foreground">
           {new Date(savedChord.created_at).toLocaleDateString()}
+          {edited && (
+            <>
+              {" · "}
+              <T>Edited</T> {edited}
+            </>
+          )}
         </p>
       </div>
       {actions}

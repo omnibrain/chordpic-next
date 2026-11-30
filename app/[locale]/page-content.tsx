@@ -154,7 +154,7 @@ const Home = () => {
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <DownloadButtons title={chart.settings.title} />
         <div>
-          <SaveChord chart={chart} />
+          <SaveChord chart={chart} replaceable />
           <ShareButtons chart={chart} />
         </div>
       </div>

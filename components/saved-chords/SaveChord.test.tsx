@@ -37,21 +37,29 @@ jest.mock("../../utils/useSubscription", () => ({
 
 const mockCount = jest.fn();
 const mockSave = jest.fn();
+const mockReplace = jest.fn();
 jest.mock("../../services/saved-chords", () => ({
   ...jest.requireActual("../../services/saved-chords"),
   countSavedChords: () => mockCount(),
   saveChord: (...args: unknown[]) => mockSave(...args),
+  replaceSavedChord: (...args: unknown[]) => mockReplace(...args),
 }));
+
+import {
+  getEditingSavedChord,
+  SavedChordMissingError,
+  setEditingSavedChord,
+} from "../../services/saved-chords";
 
 const chart = {
   chord: { fingers: [], barres: [] },
   settings: { title: "Am7", style: "handdrawn" },
 } as never;
 
-const renderSave = () =>
+const renderSave = (replaceable = false) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <SaveChord chart={chart} />
+      <SaveChord chart={chart} replaceable={replaceable} />
     </QueryClientProvider>,
   );
 
@@ -119,4 +127,64 @@ it("doesn't count for Pro accounts", async () => {
 
   await screen.findByLabelText("Name");
   expect(mockCount).not.toHaveBeenCalled();
+});
+
+describe("after opening a saved chord in the editor", () => {
+  beforeEach(() => {
+    mockUser = { id: "user" };
+    mockCount.mockResolvedValue(0);
+    setEditingSavedChord({ id: "chord-1", name: "Old Am7" });
+  });
+
+  it("replaces it when asked to", async () => {
+    mockReplace.mockResolvedValue(undefined);
+    renderSave(true);
+
+    fireEvent.click(saveButton());
+    await screen.findByText("Old Am7");
+    fireEvent.click(screen.getByRole("button", { name: "Replace" }));
+
+    await waitFor(() =>
+      expect(mockReplace).toHaveBeenCalledWith("chord-1", chart),
+    );
+    expect(mockSave).not.toHaveBeenCalled();
+  });
+
+  it("saves a new chord instead and edits that one from then on", async () => {
+    mockSave.mockResolvedValue("chord-2");
+    renderSave(true);
+
+    fireEvent.click(saveButton());
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Save as new chord" }),
+    );
+    await screen.findByLabelText("Name");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(mockSave).toHaveBeenCalledWith("Am7", chart));
+    expect(mockReplace).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(getEditingSavedChord()).toEqual({ id: "chord-2", name: "Am7" }),
+    );
+  });
+
+  it("falls back to saving a new chord if it was deleted meanwhile", async () => {
+    mockReplace.mockRejectedValue(new SavedChordMissingError());
+    renderSave(true);
+
+    fireEvent.click(saveButton());
+    fireEvent.click(await screen.findByRole("button", { name: "Replace" }));
+
+    await screen.findByLabelText("Name");
+    expect(getEditingSavedChord()).toBeNull();
+  });
+
+  it("doesn't offer to replace outside the editor", async () => {
+    renderSave();
+
+    fireEvent.click(saveButton());
+
+    await screen.findByLabelText("Name");
+    expect(screen.queryByRole("button", { name: "Replace" })).toBeNull();
+  });
 });
