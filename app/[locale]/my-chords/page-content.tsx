@@ -44,6 +44,7 @@ import {
   type SortDirection,
 } from "@/services/saved-chords";
 import { WithTooltip } from "@/components/ui/with-tooltip";
+import { GA } from "@/services/google-analytics";
 import { SubscriptionType } from "@/types";
 import { useSubscription } from "@/utils/useSubscription";
 import { useUser } from "@/utils/useUser";
@@ -83,6 +84,7 @@ const DeleteDialog = ({
     setError(false);
     try {
       await deleteSavedChord(savedChord.id);
+      GA()?.("event", "delete_saved_chord");
       if (getEditingSavedChord()?.id === savedChord.id) {
         setEditingSavedChord(null);
       }
@@ -323,6 +325,7 @@ const MyChords = () => {
         onSubmit={async (name) => {
           if (!renaming) return;
           await renameSavedChord(renaming.id, name);
+          GA()?.("event", "rename_saved_chord");
           if (getEditingSavedChord()?.id === renaming.id) {
             setEditingSavedChord({ id: renaming.id, name: name.trim() });
           }
