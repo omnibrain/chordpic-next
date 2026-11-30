@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Bookmark, Loader2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { T, useT } from "@magic-translate/react";
@@ -40,9 +40,11 @@ import { ChordNameDialog } from "./ChordNameDialog";
 const LimitDialog = ({
   open,
   onOpenChange,
+  source,
 }: {
   open: boolean;
   onOpenChange(open: boolean): void;
+  source: string;
 }) => {
   const t = useT();
 
@@ -69,7 +71,9 @@ const LimitDialog = ({
           <NextLink
             href="/pricing"
             className={buttonVariants()}
-            onClick={() => GA()?.("event", "saved_chords_limit_upgrade")}
+            onClick={() =>
+              GA()?.("event", "saved_chords_limit_upgrade", { source })
+            }
           >
             <T>Go Pro</T>
           </NextLink>
@@ -146,7 +150,11 @@ interface Props {
   replaceable?: boolean;
 }
 
+/** How a save started, sent with the analytics events. */
+type SaveFlow = "new" | "save_as_new" | "after_signin";
+
 export const SaveChord = ({ chart, replaceable = false }: Props) => {
+  const source = replaceable ? "editor" : "chord_page";
   const t = useT();
   const router = useLocalizedRouter();
   const queryClient = useQueryClient();
@@ -156,34 +164,47 @@ export const SaveChord = ({ chart, replaceable = false }: Props) => {
   const [limitOpen, setLimitOpen] = useState(false);
   const [checking, setChecking] = useState(false);
   const [editing, setEditing] = useState<EditingSavedChord | null>(null);
+  const flow = useRef<SaveFlow>("new");
 
-  const openSave = useCallback(async () => {
-    if (subscription !== SubscriptionType.PRO) {
-      setChecking(true);
-      try {
-        if ((await countSavedChords()) >= FREE_SAVED_CHORDS_LIMIT) {
-          setLimitOpen(true);
-          return;
+  const showLimit = useCallback(() => {
+    GA()?.("event", "saved_chords_limit_reached", {
+      source,
+      flow: flow.current,
+    });
+    setLimitOpen(true);
+  }, [source]);
+
+  const openSave = useCallback(
+    async (saveFlow: SaveFlow) => {
+      flow.current = saveFlow;
+      if (subscription !== SubscriptionType.PRO) {
+        setChecking(true);
+        try {
+          if ((await countSavedChords()) >= FREE_SAVED_CHORDS_LIMIT) {
+            showLimit();
+            return;
+          }
+        } catch (err) {
+          // The insert enforces the limit anyway, so carry on.
+          console.error(err);
+        } finally {
+          setChecking(false);
         }
-      } catch (err) {
-        // The insert enforces the limit anyway, so carry on.
-        console.error(err);
-      } finally {
-        setChecking(false);
       }
-    }
-    setNameOpen(true);
-  }, [subscription]);
+      setNameOpen(true);
+    },
+    [subscription, showLimit],
+  );
 
   // Back from signing in for a save: pick up where the visitor left off.
   useEffect(() => {
     if (user && subscription && takePendingSave()) {
-      void Promise.resolve().then(openSave);
+      void Promise.resolve().then(() => openSave("after_signin"));
     }
   }, [user, subscription, openSave]);
 
   const onClick = () => {
-    GA()?.("event", "save_chord_click", { signed_in: !!user });
+    GA()?.("event", "save_chord_click", { signed_in: !!user, source });
     if (!user) {
       markPendingSave();
       router.push(`/signin?next=${encodeURIComponent("/")}`);
@@ -191,10 +212,11 @@ export const SaveChord = ({ chart, replaceable = false }: Props) => {
     }
     const opened = replaceable ? getEditingSavedChord() : null;
     if (opened) {
+      GA()?.("event", "replace_prompt_shown");
       setEditing(opened);
       return;
     }
-    openSave();
+    openSave("new");
   };
 
   const showDone = (title: string, description: string) =>
@@ -213,7 +235,7 @@ export const SaveChord = ({ chart, replaceable = false }: Props) => {
 
   const saveAsNew = () => {
     setEditing(null);
-    openSave();
+    openSave("save_as_new");
   };
 
   const onReplace = async () => {
@@ -242,12 +264,12 @@ export const SaveChord = ({ chart, replaceable = false }: Props) => {
     } catch (err) {
       if (err instanceof SavedChordsLimitError) {
         setNameOpen(false);
-        setLimitOpen(true);
+        showLimit();
         return;
       }
       throw err;
     }
-    GA()?.("event", "save_chord");
+    GA()?.("event", "save_chord", { source, flow: flow.current });
     setNameOpen(false);
     queryClient.invalidateQueries(["saved-chords"]);
     showDone(t("Saved to My chords"), name.trim());
@@ -280,7 +302,11 @@ export const SaveChord = ({ chart, replaceable = false }: Props) => {
         onReplace={onReplace}
         onSaveAsNew={saveAsNew}
       />
-      <LimitDialog open={limitOpen} onOpenChange={setLimitOpen} />
+      <LimitDialog
+        open={limitOpen}
+        onOpenChange={setLimitOpen}
+        source={source}
+      />
     </div>
   );
 };
