@@ -20,10 +20,15 @@ import { toast } from "@/hooks/use-toast";
 import { GA } from "@/services/google-analytics";
 import {
   countSavedChords,
+  type EditingSavedChord,
   FREE_SAVED_CHORDS_LIMIT,
+  getEditingSavedChord,
   markPendingSave,
+  replaceSavedChord,
   saveChord,
+  SavedChordMissingError,
   SavedChordsLimitError,
+  setEditingSavedChord,
   takePendingSave,
 } from "@/services/saved-chords";
 import { SubscriptionType } from "@/types";
@@ -74,7 +79,74 @@ const LimitDialog = ({
   );
 };
 
-export const SaveChord = ({ chart }: { chart: Chart }) => {
+const ReplaceDialog = ({
+  editing,
+  onClose,
+  onReplace,
+  onSaveAsNew,
+}: {
+  editing: EditingSavedChord | null;
+  onClose(): void;
+  onReplace(): Promise<void>;
+  onSaveAsNew(): void;
+}) => {
+  const t = useT();
+  const [replacing, setReplacing] = useState(false);
+  const [error, setError] = useState(false);
+
+  const replace = async () => {
+    setReplacing(true);
+    setError(false);
+    try {
+      await onReplace();
+    } catch (err) {
+      console.error(err);
+      setError(true);
+    } finally {
+      setReplacing(false);
+    }
+  };
+
+  return (
+    <Dialog open={!!editing} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t("Replace the saved chord?")}</DialogTitle>
+          <DialogDescription>
+            <T>You opened</T>{" "}
+            <span className="font-medium text-foreground">{editing?.name}</span>{" "}
+            <T>
+              from My chords. Replace it with your changes, or keep it and save
+              a new chord.
+            </T>
+          </DialogDescription>
+        </DialogHeader>
+        {error && (
+          <p className="text-sm text-destructive">
+            <T>Something went wrong. Please try again.</T>
+          </p>
+        )}
+        <DialogFooter>
+          <Button variant="outline" onClick={onSaveAsNew} disabled={replacing}>
+            <T>Save as new chord</T>
+          </Button>
+          <Button onClick={replace} disabled={replacing}>
+            {replacing && <Loader2 className="animate-spin" />}
+            <T>Replace</T>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+interface Props {
+  chart: Chart;
+  /** Offer to replace the saved chord the editor was opened with. */
+  replaceable?: boolean;
+}
+
+export const SaveChord = ({ chart, replaceable = false }: Props) => {
   const t = useT();
   const router = useLocalizedRouter();
   const queryClient = useQueryClient();
@@ -83,6 +155,7 @@ export const SaveChord = ({ chart }: { chart: Chart }) => {
   const [nameOpen, setNameOpen] = useState(false);
   const [limitOpen, setLimitOpen] = useState(false);
   const [checking, setChecking] = useState(false);
+  const [editing, setEditing] = useState<EditingSavedChord | null>(null);
 
   const openSave = useCallback(async () => {
     if (subscription !== SubscriptionType.PRO) {
@@ -116,12 +189,56 @@ export const SaveChord = ({ chart }: { chart: Chart }) => {
       router.push(`/signin?next=${encodeURIComponent("/")}`);
       return;
     }
+    const opened = replaceable ? getEditingSavedChord() : null;
+    if (opened) {
+      setEditing(opened);
+      return;
+    }
     openSave();
+  };
+
+  const showDone = (title: string, description: string) =>
+    toast({
+      title,
+      description,
+      action: (
+        <ToastAction
+          altText={t("Open My chords")}
+          onClick={() => router.push("/my-chords")}
+        >
+          <T>Open My chords</T>
+        </ToastAction>
+      ),
+    });
+
+  const saveAsNew = () => {
+    setEditing(null);
+    openSave();
+  };
+
+  const onReplace = async () => {
+    if (!editing) return;
+    try {
+      await replaceSavedChord(editing.id, chart);
+    } catch (err) {
+      if (err instanceof SavedChordMissingError) {
+        // Deleted since it was opened, so there is nothing left to replace.
+        setEditingSavedChord(null);
+        saveAsNew();
+        return;
+      }
+      throw err;
+    }
+    GA()?.("event", "replace_saved_chord");
+    setEditing(null);
+    queryClient.invalidateQueries(["saved-chords"]);
+    showDone(t("Updated in My chords"), editing.name);
   };
 
   const onSubmit = async (name: string) => {
     try {
-      await saveChord(name, chart);
+      const id = await saveChord(name, chart);
+      if (replaceable) setEditingSavedChord({ id, name: name.trim() });
     } catch (err) {
       if (err instanceof SavedChordsLimitError) {
         setNameOpen(false);
@@ -133,18 +250,7 @@ export const SaveChord = ({ chart }: { chart: Chart }) => {
     GA()?.("event", "save_chord");
     setNameOpen(false);
     queryClient.invalidateQueries(["saved-chords"]);
-    toast({
-      title: t("Saved to My chords"),
-      description: name.trim(),
-      action: (
-        <ToastAction
-          altText={t("Open My chords")}
-          onClick={() => router.push("/my-chords")}
-        >
-          <T>Open My chords</T>
-        </ToastAction>
-      ),
-    });
+    showDone(t("Saved to My chords"), name.trim());
   };
 
   return (
@@ -167,6 +273,12 @@ export const SaveChord = ({ chart }: { chart: Chart }) => {
         initialName={chart.settings.title || t("Unnamed chord")}
         submitLabel={t("Save")}
         onSubmit={onSubmit}
+      />
+      <ReplaceDialog
+        editing={editing}
+        onClose={() => setEditing(null)}
+        onReplace={onReplace}
+        onSaveAsNew={saveAsNew}
       />
       <LimitDialog open={limitOpen} onOpenChange={setLimitOpen} />
     </div>

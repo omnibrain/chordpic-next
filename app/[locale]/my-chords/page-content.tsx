@@ -35,10 +35,12 @@ import {
   deleteSavedChord,
   fetchSavedChords,
   FREE_SAVED_CHORDS_LIMIT,
+  getEditingSavedChord,
   renameSavedChord,
   SAVED_CHORDS_PAGE_SIZE,
   type SavedChord,
   type SavedChordsSort,
+  setEditingSavedChord,
   type SortDirection,
 } from "@/services/saved-chords";
 import { WithTooltip } from "@/components/ui/with-tooltip";
@@ -81,6 +83,9 @@ const DeleteDialog = ({
     setError(false);
     try {
       await deleteSavedChord(savedChord.id);
+      if (getEditingSavedChord()?.id === savedChord.id) {
+        setEditingSavedChord(null);
+      }
       onDeleted();
       onClose();
     } catch (err) {
@@ -318,6 +323,9 @@ const MyChords = () => {
         onSubmit={async (name) => {
           if (!renaming) return;
           await renameSavedChord(renaming.id, name);
+          if (getEditingSavedChord()?.id === renaming.id) {
+            setEditingSavedChord({ id: renaming.id, name: name.trim() });
+          }
           setRenaming(null);
           refresh();
         }}
