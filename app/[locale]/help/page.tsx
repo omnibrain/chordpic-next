@@ -5,14 +5,14 @@ import {
 
 import Image from "next/image";
 
-import barreGif from "@/public/images/barre.gif";
-import editColorsGif from "@/public/images/edit-colors.gif";
-import editShapesGif from "@/public/images/edit-shapes.gif";
-import editTextGif from "@/public/images/edit-text.gif";
-import labelsGif from "@/public/images/labels.gif";
-import samplechordGif from "@/public/images/samplechord.png";
-import silentstringsGif from "@/public/images/silentstrings.gif";
-import toggleGif from "@/public/images/toggle.gif";
+import barreAnimation from "@/public/images/help/barre.webp";
+import editColorsAnimation from "@/public/images/help/edit-colors.webp";
+import editShapesAnimation from "@/public/images/help/edit-shapes.webp";
+import editTextAnimation from "@/public/images/help/edit-text.webp";
+import labelsAnimation from "@/public/images/help/labels.webp";
+import sampleChord from "@/public/images/help/sample-chord.png";
+import silentStringsAnimation from "@/public/images/help/silentstrings.webp";
+import toggleAnimation from "@/public/images/help/toggle.webp";
 import { createLocalizedT, Language } from "@magic-translate/react-ssr";
 import { translate } from "@/utils/translate";
 
@@ -24,6 +24,9 @@ export async function generateMetadata({ params }: LocalizedPageProps) {
       "Learn how to create guitar chord diagrams with ChordPic. Don't worry, it's super easy!",
   });
 }
+
+// The recordings are screenshots of the light theme, so frame them like cards in both themes.
+const animationClassName = "my-0 w-full max-w-3xl rounded-xl border shadow-sm";
 
 export default async function HelpPage({ params }: LocalizedPageProps) {
   const { locale } = await params;
@@ -47,7 +50,7 @@ export default async function HelpPage({ params }: LocalizedPageProps) {
     chartAlt,
   ] = await Promise.all([
     t("Example of adding and removing fingers"),
-    t("Example of toggling strings from do not play to open"),
+    t("Example of switching a string between open, muted and hidden"),
     t("Example of adding and removing a barre chord"),
     t("Example of adding and editing text on fingers and barre chords"),
     t("Example of changing colors of fingers and barre chords"),
@@ -71,7 +74,7 @@ export default async function HelpPage({ params }: LocalizedPageProps) {
       <p>
         <T>
           ChordPic has 3 main sections: The <em>Editor</em>, the <em>Result</em>{" "}
-          and the <em>Download and Share</em> section.
+          and the <em>Download, Save and Share</em> section.
         </T>
       </p>
       <p>
@@ -86,8 +89,16 @@ export default async function HelpPage({ params }: LocalizedPageProps) {
       </p>
       <p>
         <T>
-          The download and share section allows you to download your chart in
-          different formats and sharing the charts on different platforms.
+          The download, save and share section allows you to download your chart
+          in different formats, save it to your account and share it on
+          different platforms.
+        </T>
+      </p>
+      <p>
+        <T>
+          Don&apos;t want to start from scratch? Use <em>Find a chord</em> to
+          search for a chord like Am7 or D/F# for guitar or ukulele and load it
+          into the editor with a single click.
         </T>
       </p>
       <h2 id="the-editor">
@@ -101,46 +112,66 @@ export default async function HelpPage({ params }: LocalizedPageProps) {
         </T>
       </p>
       <div className="flex justify-center">
-        <Image src={toggleGif} alt={fingersAlt} />
+        <Image
+          src={toggleAnimation}
+          unoptimized
+          className={animationClassName}
+          alt={fingersAlt}
+        />
       </div>
       <p>
         <T>
-          <strong>Toggling silent or open strings</strong>: If there is no
-          finger on a string, an &apos;O&apos; automatically appears above the
-          string (open string). If you want to change that to an &apos;X&apos;
-          (don&apos;t play that string) simply click on the &apos;O&apos; to
-          make it an &apos;X&apos;. When you click it again it will change back
-          to an &apos;O&apos;.
+          <strong>Open, muted and hidden strings</strong>: If there is no finger
+          on a string, an &apos;O&apos; automatically appears above the string
+          (open string). Click on the &apos;O&apos; to change it to an
+          &apos;X&apos; (don&apos;t play that string). Click once more to hide
+          the marker completely, which is handy for scale and pattern diagrams.
+          Another click brings back the &apos;O&apos;.
         </T>
       </p>
       <div className="flex justify-center">
-        <Image src={silentstringsGif} alt={stringsAlt} />
+        <Image
+          src={silentStringsAnimation}
+          unoptimized
+          className={animationClassName}
+          alt={stringsAlt}
+        />
       </div>
       <p>
         <T>
           <strong>Adding a barre chord</strong>: To add a barre chord, you can
           simply connect the strings with the mouse or if you&apos;re on mobile
           you can swipe from one string to another with your finger. To remove
-          the bare chord simply click anywhere on the fret with the barre chord
-          to remove it.
+          the barre chord, click on it. This leaves a single finger where you
+          clicked, which you can remove with another click.
         </T>
       </p>
       <div className="flex justify-center">
-        <Image src={barreGif} alt={barreAlt} />
+        <Image
+          src={barreAnimation}
+          unoptimized
+          className={animationClassName}
+          alt={barreAlt}
+        />
       </div>
       <p>
         <T>
-          <strong>Adding labels to fingers and barre chords</strong>: To add
-          text to any finger or barre chords, first click the &quot;Edit
-          Text&quot; button at the bottom of the editor to reveal a text field
-          on top of each finger and barre chord. You can now simply add or edit
-          any text on each finger or barre chord. When you&apos;re done you can
-          click on the &quot;Edit Notes&quot; button to continue editing the
-          notes.
+          <strong>Adding text to fingers and barre chords</strong>: To add text
+          to any finger or barre chord, first click the &quot;Edit Text&quot;
+          button at the bottom of the editor to reveal a text field on top of
+          each finger and barre chord. You can now simply add or edit any text,
+          like finger numbers or note names. Open and muted strings get a text
+          field too. When you&apos;re done, click the &quot;Edit Fingers&quot;
+          button to continue placing fingers.
         </T>
       </p>
       <div className="flex justify-center">
-        <Image src={editTextGif} alt={textAlt} />
+        <Image
+          src={editTextAnimation}
+          unoptimized
+          className={animationClassName}
+          alt={textAlt}
+        />
       </div>
       <p>
         <T>
@@ -148,12 +179,17 @@ export default async function HelpPage({ params }: LocalizedPageProps) {
           colors of fingers and barre chords works just like editing text. After
           you added your fingers and barre chords click on the &quot;Edit
           Colors&quot; button at the bottom of the editor section. After that,
-          click on any finger or barre chord to reveal a color picker where you
-          can pick your desired color.
+          click on any finger, barre chord or open/muted string marker to reveal
+          a color picker where you can pick your desired color.
         </T>
       </p>
       <div className="flex justify-center">
-        <Image src={editColorsGif} alt={colorsAlt} />
+        <Image
+          src={editColorsAnimation}
+          unoptimized
+          className={animationClassName}
+          alt={colorsAlt}
+        />
       </div>
       <p>
         <T>
@@ -165,19 +201,35 @@ export default async function HelpPage({ params }: LocalizedPageProps) {
         </T>
       </p>
       <div className="flex justify-center">
-        <Image src={editShapesGif} alt={shapesAlt} />
+        <Image
+          src={editShapesAnimation}
+          unoptimized
+          className={animationClassName}
+          alt={shapesAlt}
+        />
       </div>
       <p>
         <T>
-          <strong>Adding labels to strings</strong>: To label the strings you
-          can enter any letters or numbers below the strings. By default the
-          strings are not labelled.
+          <strong>Adding labels to strings</strong>: To label the strings (for
+          example with the tuning), enter any letters or numbers in the fields
+          below the strings. By default the strings are not labelled.
         </T>
       </p>
 
       <div className="flex justify-center">
-        <Image src={labelsGif} alt={labelsAlt} />
+        <Image
+          src={labelsAnimation}
+          unoptimized
+          className={animationClassName}
+          alt={labelsAlt}
+        />
       </div>
+      <p>
+        <T>
+          <strong>Starting over</strong>: The trash can button in the top right
+          corner of the editor resets the chord.
+        </T>
+      </p>
       <h2 id="the-result-section">
         <T>The Result Section</T>
       </h2>
@@ -185,23 +237,36 @@ export default async function HelpPage({ params }: LocalizedPageProps) {
         <T>
           The result section gives you a preview of what your chart image will
           look like. All changes made in the editor section are immediately
-          visible in the result section. Sample chart:
+          visible in the result section. With the buttons in the top right
+          corner you can listen to the chord, flip it for left-handed players or
+          rotate the diagram. Sample chart:
         </T>
       </p>
       <div className="flex justify-center">
-        <Image src={samplechordGif} alt={chartAlt} />
+        <Image
+          src={sampleChord}
+          width={300}
+          className="rounded-lg bg-white p-2"
+          alt={chartAlt}
+        />
       </div>
       <h2 id="the-download-sharing-section">
-        <T>The Download &amp; Sharing Section</T>
+        <T>The Download, Save &amp; Share Section</T>
       </h2>
       <p>
         <T>
           In the download section you can download your chord chart as an image.
-          You can export the image as an SVG or PNG image. When you download a
-          PNG image, you have to chose between different resolutions. The height
-          of the images can vary and depend on what your chart looks like. The
-          width will always stay the same though, no matter what your chart
-          looks like.
+          You can export the image as an SVG or PNG image. PNG images come in
+          four sizes: small, medium, large and huge. The width of each size
+          always stays the same, the height depends on what your chart looks
+          like.
+        </T>
+      </p>
+      <p>
+        <T>
+          With &quot;Save to my chords&quot; you can save the chord to your
+          account and find it again under <em>My chords</em>. Free accounts can
+          save up to 3 chords, Pro accounts as many as they like.
         </T>
       </p>
       <p>
