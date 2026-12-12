@@ -39,7 +39,18 @@ export const ChordNotes = (props: IChordTextInputProps) => {
                   : void 0
               }
             >
-              {!empty && (
+              {!empty && matrix.isBarre(fretIndex, stringIndex) && (
+                <div
+                  className="w-full"
+                  style={{
+                    height: props.circleSize,
+                    borderRadius: props.circleSize / 2,
+                    backgroundColor:
+                      matrix.get(fretIndex, stringIndex).color ?? "var(--fg)",
+                  }}
+                />
+              )}
+              {!empty && !matrix.isBarre(fretIndex, stringIndex) && (
                 <ShapeButton
                   shape={
                     props.matrix.get(fretIndex, stringIndex).shape ??
