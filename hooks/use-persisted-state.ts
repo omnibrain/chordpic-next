@@ -1,9 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-function loadStored<T>(key: string): T | undefined {
-  const loaded = window.localStorage.getItem(key);
+// Null in some webviews and throws when storage is blocked; the state then just isn't persisted.
+function storage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
 
-  return loaded ? (JSON.parse(loaded) as T) : undefined;
+function loadStored<T>(key: string): T | undefined {
+  try {
+    const loaded = storage()?.getItem(key);
+
+    return loaded ? (JSON.parse(loaded) as T) : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -42,7 +55,11 @@ export function usePersistedState<T>(
       // defaults — and child effects run before this hook's, so persisting them
       // would overwrite the very state we are about to load.
       if (hydrated && value) {
-        window.localStorage.setItem(key, JSON.stringify(value));
+        try {
+          storage()?.setItem(key, JSON.stringify(value));
+        } catch {
+          // full or blocked storage
+        }
       }
 
       setValue(value);

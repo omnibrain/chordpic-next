@@ -4,6 +4,7 @@ import {
   PropsWithChildren,
   useCallback,
   useContext,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -31,6 +32,31 @@ const defaultSVGuitarSettings: ChartSettings = {
   showFretMarkers: false,
 };
 
+const isCount = (value: unknown, min: number) =>
+  Number.isInteger(value) &&
+  (value as number) >= min &&
+  (value as number) <= 50;
+
+/**
+ * A fractional or negative fret/string count makes the editor throw. Such values
+ * got persisted before the form rejected them, so repair them wherever they come from.
+ */
+export function withValidSize(chart: Chart): Chart {
+  const { frets, strings } = chart.settings;
+  if (isCount(frets, 1) && isCount(strings, 2)) {
+    return chart;
+  }
+
+  return {
+    ...chart,
+    settings: {
+      ...chart.settings,
+      frets: isCount(frets, 1) ? frets : defaultSVGuitarSettings.frets,
+      strings: isCount(strings, 2) ? strings : defaultSVGuitarSettings.strings,
+    },
+  };
+}
+
 const ChartContext = createContext<ChartContextType | undefined>(undefined);
 
 export const ChartProvider: React.FunctionComponent<PropsWithChildren<{}>> = ({
@@ -38,7 +64,7 @@ export const ChartProvider: React.FunctionComponent<PropsWithChildren<{}>> = ({
 }) => {
   const ref = useRef<HTMLDivElement | null>(null);
 
-  const [chart, setChart, hydrated] = usePersistedState<Chart>(
+  const [storedChart, setChart, hydrated] = usePersistedState<Chart>(
     LOCALSTORAGE_KEY,
     {
       chord: {
@@ -48,6 +74,8 @@ export const ChartProvider: React.FunctionComponent<PropsWithChildren<{}>> = ({
       settings: defaultSVGuitarSettings,
     },
   );
+
+  const chart = useMemo(() => withValidSize(storedChart), [storedChart]);
 
   const [size, setSize] = useState({
     width: 0,

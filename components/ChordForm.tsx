@@ -96,6 +96,9 @@ const HelpTooltip: React.FunctionComponent<{ label: string }> = ({ label }) => (
   </Tooltip>
 );
 
+// Validation errors can lag a render behind the value, so check these directly too.
+const wholeNumberFields = ["position", "frets", "strings"];
+
 export const ChordForm: React.FunctionComponent<{
   onSettings(settings: AdjustableChordSettings): void;
   settings: AdjustableChordSettings;
@@ -130,7 +133,9 @@ export const ChordForm: React.FunctionComponent<{
         return {
           ...acc,
           [key]:
-            key in errors || (typeof value === "number" && isNaN(value))
+            key in errors ||
+            (typeof value === "number" && isNaN(value)) ||
+            (wholeNumberFields.includes(key) && !Number.isInteger(value))
               ? defaultValues[key as keyof AdjustableChordSettings]
               : value,
         };
@@ -178,6 +183,8 @@ export const ChordForm: React.FunctionComponent<{
             placeholder={t("Enter starting fret...")}
             {...register("position", {
               valueAsNumber: true,
+              validate: (value) =>
+                Number.isInteger(value) || t("Must be a whole number"),
               min: {
                 value: 1,
                 message: t("Starting fret must be at least 1"),
@@ -192,6 +199,8 @@ export const ChordForm: React.FunctionComponent<{
             placeholder={t("Number of frets...")}
             {...register("frets", {
               valueAsNumber: true,
+              validate: (value) =>
+                Number.isInteger(value) || t("Must be a whole number"),
               min: {
                 value: 1,
                 message: "Must have at least 1 fret",
@@ -209,6 +218,8 @@ export const ChordForm: React.FunctionComponent<{
             placeholder="Number of string..."
             {...register("strings", {
               valueAsNumber: true,
+              validate: (value) =>
+                Number.isInteger(value) || t("Must be a whole number"),
               min: {
                 value: 2,
                 message: "Must have at least 2 strings",
