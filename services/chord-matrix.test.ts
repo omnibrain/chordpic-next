@@ -899,6 +899,23 @@ describe("Chord Matrix", () => {
     });
   });
 
+  describe("Shapes", () => {
+    it("Cycles the shape of a single finger", () => {
+      const result = matrix.toggle(1, 1).nextShape(1, 1);
+
+      expect(result.get(1, 1).shape).toBeDefined();
+      expect(result.isBarre(1, 1)).toBe(false);
+    });
+
+    it("Does not change the shape of a barre", () => {
+      matrix.connect(0, 0, 2);
+      const result = matrix.nextShape(1, 0);
+
+      [0, 1, 2].forEach((string) => expect(result.get(0, string).shape).toBeUndefined());
+      expect(result.isBarre(0, 1)).toBe(true);
+    });
+  });
+
   describe("Barre persistence", () => {
     const settings = { frets: numFrets, strings: numStrings };
     const barre = { fromString: 3, toString: 1, fret: 1, color: "orange" };

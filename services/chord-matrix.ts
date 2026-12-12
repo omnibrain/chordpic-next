@@ -378,7 +378,14 @@ export class ChordMatrix {
     return this.set(string, fret, { color })
   }
 
+  isBarre(fret: number, string: number): boolean {
+    return this.isBarreState(this.getCellState(fret, string))
+  }
+
   nextShape(string: number, fret: number) {
+    // svguitar always draws barres as a bar, so only single fingers have a shape
+    if (this.isBarre(fret, string)) return this.clone()
+
     const currentShape = this.get(fret, string).shape ?? Shape.CIRCLE
     const shapes = Object.values(Shape)
     const nextIndex = shapes.findIndex((shape) => shape === currentShape) + (1 % shapes.length)
