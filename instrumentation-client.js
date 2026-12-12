@@ -21,8 +21,12 @@ Sentry.init({
     if (event.request?.url?.startsWith('file:')) return null;
     const frames = event.exception?.values?.flatMap((v) => v.stacktrace?.frames ?? []) ?? [];
     if (frames.some((f) => f.filename?.includes('/pagead/'))) return null;
+    // A browser extension injects app:///executors/*.js ("reading 'M_ID'").
+    if (frames.some((f) => f.filename?.startsWith('app:///executors/'))) return null;
     return event;
   },
+  // A writing/dictation extension rejects with "Request timeout <name>.getValue".
+  ignoreErrors: [/^Non-Error promise rejection captured with value: Request timeout /],
   // ...
   // Note: if you want to override the automatic release value, do not set a
   // `release` value here - use the environment variable `SENTRY_RELEASE`, so
