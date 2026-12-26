@@ -87,11 +87,8 @@ export const ChordInput = (props: IProps) => {
   } | null>(null);
 
   useOutsideAlerter(wrapperRef, () => {
-    const newMatrix = matrix.connectHighlighted();
-    if (matrix !== newMatrix) {
-      onMatrixChange(newMatrix);
-      setStartFrom(null);
-    }
+    onMatrixChange(matrix.connectHighlighted());
+    setStartFrom(null);
   });
 
   const onMatrixChange = (newMatrix: ChordMatrix) => {
@@ -102,6 +99,20 @@ export const ChordInput = (props: IProps) => {
   };
 
   const { matrix } = props;
+
+  const highlightBarreTo = (stringIndex: number) => {
+    if (
+      !startFrom ||
+      stringIndex === startFrom.stringIndex ||
+      startFrom.fretIndex >= matrix.numFrets ||
+      startFrom.stringIndex >= matrix.numStrings
+    ) {
+      return;
+    }
+    onMatrixChange(
+      matrix.connectHighlight(startFrom.fretIndex, startFrom.stringIndex, stringIndex)
+    );
+  };
 
   return (
     <div
@@ -139,38 +150,12 @@ export const ChordInput = (props: IProps) => {
                 onMatrixChange(matrix.toggle(stringIndex, fretIndex))
               }
               onMouseDown={() => setStartFrom({ stringIndex, fretIndex })}
-              onMouseEnter={() => {
-                if (
-                  startFrom &&
-                  Math.abs(stringIndex - startFrom.stringIndex) > 0
-                ) {
-                  onMatrixChange(
-                    matrix.connectHighlight(
-                      startFrom.fretIndex,
-                      startFrom.stringIndex,
-                      stringIndex
-                    )
-                  );
-                }
-              }}
+              onMouseEnter={() => highlightBarreTo(stringIndex)}
               onTouchStart={() => setStartFrom({ stringIndex, fretIndex })}
               onTouchMove={(e) => {
                 const targetStringIndex = getTargetStringIndex(e);
-                if (targetStringIndex === null) {
-                  return;
-                }
-
-                if (
-                  startFrom &&
-                  Math.abs(targetStringIndex - startFrom.stringIndex) > 0
-                ) {
-                  onMatrixChange(
-                    matrix.connectHighlight(
-                      startFrom.fretIndex,
-                      startFrom.stringIndex,
-                      targetStringIndex
-                    )
-                  );
+                if (targetStringIndex !== null) {
+                  highlightBarreTo(targetStringIndex);
                 }
               }}
               onMouseUp={() => {
