@@ -54,7 +54,7 @@ it("renders localized article text, rich markup and image descriptions on the se
   expect(html).toContain("<em>in that link</em>");
   const descriptions = [
     "Example of adding and removing fingers",
-    "Example of toggling strings from do not play to open",
+    "Example of switching a string between open, muted and hidden",
     "Example of adding and removing a barre chord",
     "Example of adding and editing text on fingers and barre chords",
     "Example of changing colors of fingers and barre chords",
